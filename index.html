@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-time Chat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .chat-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 800px;
+            height: 80vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            margin-bottom: 10px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4757;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #2ed573;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .login-form {
+            padding: 40px;
+            text-align: center;
+        }
+
+        .login-form h2 {
+            margin-bottom: 30px;
+            color: #333;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .chat-interface {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+        }
+
+        .chat-interface.active {
+            display: flex;
+        }
+
+        .user-list {
+            background: #f8f9fa;
+            padding: 15px;
+            border-bottom: 1px solid #e1e5e9;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .user-list h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .user-item {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 15px;
+            margin: 2px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .user-item:hover {
+            background: #5a6fd8;
+        }
+
+        .user-item.selected {
+            background: #2ed573;
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #f8f9fa;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .message.own {
+            flex-direction: row-reverse;
+        }
+
+        .message-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .message.own .message-avatar {
+            background: linear-gradient(135deg, #2ed573 0%, #17a2b8 100%);
+        }
+
+        .message-content {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 70%;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .message.own .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message-sender {
+            font-weight: bold;
+            margin-bottom: 4px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .message.own .message-sender {
+            color: rgba(255,255,255,0.8);
+        }
+
+        .message-text {
+            margin-bottom: 4px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #999;
+        }
+
+        .message.own .message-time {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .typing-indicator {
+            padding: 10px 20px;
+            color: #666;
+            font-style: italic;
+            font-size: 14px;
+        }
+
+        .input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e1e5e9;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+        }
+
+        .send-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: transform 0.2s;
+        }
+
+        .send-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .no-chat-selected {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #666;
+            font-size: 18px;
+        }
+
+        .error-message {
+            background: #ff4757;
+            color: white;
+            padding: 10px;
+            margin: 10px 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .success-message {
+            background: #2ed573;
+            color: white;
+            padding: 10px;
+            margin: 10px 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>💬 Real-time Chat</h1>
+            <div class="connection-status">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Connecting...</span>
+            </div>
+        </div>
+
+        <div class="login-form" id="loginForm">
+            <h2>Join the Chat</h2>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter your username" required>
+            </div>
+            <div class="form-group">
+                <label for="userId">User ID</label>
+                <input type="text" id="userId" placeholder="Enter your user ID" required>
+            </div>
+            <button class="btn" id="loginBtn">Start Chatting</button>
+        </div>
+
+        <div class="chat-interface" id="chatInterface">
+            <div class="user-list">
+                <h3>Online Users</h3>
+                <div id="userList"></div>
+            </div>
+            
+            <div class="messages-container" id="messagesContainer">
+                <div class="no-chat-selected">
+                    Select a user to start chatting
+                </div>
+            </div>
+
+            <div class="input-container" id="inputContainer" style="display: none;">
+                <input type="text" class="message-input" id="messageInput" placeholder="Type your message...">
+                <button class="send-btn" id="sendBtn">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        class ChatApp {
+            constructor() {
+                this.socket = null;
+                this.currentUser = null;
+                this.currentChat = null;
+                this.connectedUsers = new Map();
+                this.typingUsers = new Set();
+                
+                this.initializeElements();
+                this.attachEventListeners();
+                this.initializeSocket();
+            }
+
+            initializeElements() {
+                this.loginForm = document.getElementById('loginForm');
+                this.chatInterface = document.getElementById('chatInterface');
+                this.usernameInput = document.getElementById('username');
+                this.userIdInput = document.getElementById('userId');
+                this.loginBtn = document.getElementById('loginBtn');
+                this.userList = document.getElementById('userList');
+                this.messagesContainer = document.getElementById('messagesContainer');
+                this.messageInput = document.getElementById('messageInput');
+                this.sendBtn = document.getElementById('sendBtn');
+                this.inputContainer = document.getElementById('inputContainer');
+                this.statusDot = document.getElementById('statusDot');
+                this.statusText = document.getElementById('statusText');
+            }
+
+            attachEventListeners() {
+                this.loginBtn.addEventListener('click', () => this.handleLogin());
+                this.sendBtn.addEventListener('click', () => this.sendMessage());
+                this.messageInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.sendMessage();
+                    }
+                });
+                this.messageInput.addEventListener('input', () => this.handleTyping());
+            }
+
+            initializeSocket() {
+                this.socket = io('http://localhost:3000');
+                
+                this.socket.on('connect', () => {
+                    console.log('Connected to server');
+                    this.updateConnectionStatus(true);
+                });
+
+                this.socket.on('disconnect', () => {
+                    console.log('Disconnected from server');
+                    this.updateConnectionStatus(false);
+                });
+
+                this.socket.on('userRegistered', (data) => {
+                    console.log('User registered:', data);
+                    this.currentUser = data;
+                    this.showSuccessMessage(`Welcome ${data.username}!`);
+                });
+
+                this.socket.on('joinedRoom', (data) => {
+                    console.log('Joined room:', data);
+                    this.currentChat = data.targetUserId;
+                    this.showChatInterface();
+                });
+
+                this.socket.on('receiveMessage', (data) => {
+                    console.log('Received message:', data);
+                    this.displayMessage(data);
+                });
+
+                this.socket.on('typing', (data) => {
+                    this.handleTypingIndicator(data);
+                });
+
+                this.socket.on('error', (error) => {
+                    console.error('Socket error:', error);
+                    this.showErrorMessage(error.message);
+                });
+
+                // Listen for user list updates
+                this.socket.on('userListUpdate', (users) => {
+                    this.updateUserList(users);
+                });
+            }
+
+            updateConnectionStatus(connected) {
+                if (connected) {
+                    this.statusDot.classList.add('connected');
+                    this.statusText.textContent = 'Connected';
+                } else {
+                    this.statusDot.classList.remove('connected');
+                    this.statusText.textContent = 'Disconnected';
+                }
+            }
+
+            handleLogin() {
+                const username = this.usernameInput.value.trim();
+                const userId = this.userIdInput.value.trim();
+
+                if (!username || !userId) {
+                    this.showErrorMessage('Please enter both username and user ID');
+                    return;
+                }
+
+                this.loginBtn.disabled = true;
+                this.loginBtn.textContent = 'Connecting...';
+
+                // Register user with server
+                this.socket.emit('registerUser', { userId, username });
+            }
+
+            showSuccessMessage(message) {
+                this.showMessage(message, 'success');
+            }
+
+            showErrorMessage(message) {
+                this.showMessage(message, 'error');
+            }
+
+            showMessage(message, type) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `${type}-message`;
+                messageDiv.textContent = message;
+                
+                // Remove existing messages
+                const existingMessages = document.querySelectorAll('.error-message, .success-message');
+                existingMessages.forEach(msg => msg.remove());
+                
+                this.chatInterface.appendChild(messageDiv);
+                
+                setTimeout(() => {
+                    messageDiv.remove();
+                }, 3000);
+            }
+
+            updateUserList(users) {
+                this.userList.innerHTML = '';
+                users.forEach(user => {
+                    if (user.userId !== this.currentUser.userId) {
+                        const userElement = document.createElement('div');
+                        userElement.className = 'user-item';
+                        userElement.textContent = user.username;
+                        userElement.addEventListener('click', () => this.startChat(user.userId, user.username));
+                        this.userList.appendChild(userElement);
+                    }
+                });
+            }
+
+            startChat(targetUserId, targetUsername) {
+                // Remove previous selection
+                document.querySelectorAll('.user-item').forEach(item => {
+                    item.classList.remove('selected');
+                });
+                
+                // Add selection to clicked user
+                event.target.classList.add('selected');
+                
+                // Join room with target user
+                this.socket.emit('joinRoom', {
+                    userId: this.currentUser.userId,
+                    targetUserId: targetUserId
+                });
+                
+                this.currentChat = targetUserId;
+                this.showChatInterface();
+            }
+
+            showChatInterface() {
+                this.loginForm.style.display = 'none';
+                this.chatInterface.classList.add('active');
+                this.inputContainer.style.display = 'flex';
+                this.messagesContainer.innerHTML = '<div class="no-chat-selected">Start chatting with the selected user</div>';
+            }
+
+            sendMessage() {
+                const message = this.messageInput.value.trim();
+                if (!message || !this.currentChat) return;
+
+                const messageData = {
+                    message: message,
+                    sender: this.currentUser.username,
+                    senderId: this.currentUser.userId,
+                    targetUserId: this.currentChat,
+                    timestamp: new Date().toISOString()
+                };
+
+                this.socket.emit('sendMessage', messageData);
+                this.messageInput.value = '';
+                
+                // Stop typing indicator
+                this.socket.emit('typing', {
+                    userId: this.currentUser.userId,
+                    targetUserId: this.currentChat,
+                    isTyping: false
+                });
+            }
+
+            displayMessage(data) {
+                // Remove "no chat selected" message if it exists
+                const noChatMessage = this.messagesContainer.querySelector('.no-chat-selected');
+                if (noChatMessage) {
+                    noChatMessage.remove();
+                }
+
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${data.senderId === this.currentUser.userId ? 'own' : ''}`;
+                
+                const avatar = document.createElement('div');
+                avatar.className = 'message-avatar';
+                avatar.textContent = data.sender.charAt(0).toUpperCase();
+                
+                const content = document.createElement('div');
+                content.className = 'message-content';
+                
+                const sender = document.createElement('div');
+                sender.className = 'message-sender';
+                sender.textContent = data.sender;
+                
+                const text = document.createElement('div');
+                text.className = 'message-text';
+                text.textContent = data.message;
+                
+                const time = document.createElement('div');
+                time.className = 'message-time';
+                time.textContent = new Date(data.timestamp).toLocaleTimeString();
+                
+                content.appendChild(sender);
+                content.appendChild(text);
+                content.appendChild(time);
+                
+                messageDiv.appendChild(avatar);
+                messageDiv.appendChild(content);
+                
+                this.messagesContainer.appendChild(messageDiv);
+                this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+            }
+
+            handleTyping() {
+                if (!this.currentChat) return;
+                
+                // Emit typing status
+                this.socket.emit('typing', {
+                    userId: this.currentUser.userId,
+                    targetUserId: this.currentChat,
+                    isTyping: true
+                });
+                
+                // Clear previous timeout
+                if (this.typingTimeout) {
+                    clearTimeout(this.typingTimeout);
+                }
+                
+                // Set timeout to stop typing indicator
+                this.typingTimeout = setTimeout(() => {
+                    this.socket.emit('typing', {
+                        userId: this.currentUser.userId,
+                        targetUserId: this.currentChat,
+                        isTyping: false
+                    });
+                }, 1000);
+            }
+
+            handleTypingIndicator(data) {
+                // This would show typing indicators in a real implementation
+                console.log('Typing indicator:', data);
+            }
+        }
+
+        // Initialize the chat app when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ChatApp();
+        });
+    </script>
+</body>
+</html>
